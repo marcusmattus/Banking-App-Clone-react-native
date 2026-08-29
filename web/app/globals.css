@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Privity design tokens.
+   Colour encodes visibility, not hierarchy:
+     paper    = data you are party to
+     withheld = data you are not party to
+   Brand purple is not a state colour. It appears in the mark, the primary
+   action and focus rings only. It never colours a row, a figure or a status.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  /* Ground and surface */
+  --color-ink: #0b0d14;
+  --color-slate: #14161f;
+  --color-withheld: #262a38;
+  --color-paper: #ecedf2;
+  --color-muted: #8a90a6;
+
+  /* Brand — sampled from the delivered lockup (public/brand/logo-source.png) */
+  --color-brand: #6c40fb;
+
+  /* Ledger states */
+  --color-settled: #46a88c;
+  --color-pending: #c6973f;
+  --color-rejected: #d9534f;
+
+  /* Same states, darkened for use on a paper row. The dark-ground values do
+     not clear AA against --paper, so they are not reused there. */
+  --color-settled-ink: #1a5c49;
+  --color-pending-ink: #7a5810;
+  --color-rejected-ink: #b3221e;
+
+  /* Type */
+  --font-display: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-display-1: 4rem; /* 64 */
+  --text-display-1--line-height: 1.05;
+  --text-display-1--letter-spacing: -0.03em;
+  --text-display-2: 3rem; /* 48 */
+  --text-display-2--line-height: 1.05;
+  --text-display-2--letter-spacing: -0.025em;
+  --text-display-3: 2rem; /* 32 */
+  --text-display-3--line-height: 1.1;
+  --text-display-3--letter-spacing: -0.02em;
+
+  --text-body: 1.0625rem; /* 17 */
+  --text-body--line-height: 1.6;
+  --text-body-sm: 0.9375rem; /* 15 */
+  --text-body-sm--line-height: 1.6;
+
+  --text-mono: 0.875rem; /* 14 */
+  --text-mono--line-height: 1.45;
+  --text-mono-sm: 0.8125rem; /* 13 */
+  --text-mono-sm--line-height: 1.45;
+
+  /* Geometry — sharp. 2px or 0, never more. */
+  --radius-edge: 2px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Every figure is tabular. No exceptions. */
+  .font-mono,
+  code,
+  kbd,
+  samp {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Visible keyboard focus on every interactive element, never removed. */
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: var(--color-paper);
+  }
+}
+
+@layer utilities {
+  /* The withheld primitive: flat fill, never blurred. Blur reads as "loading"
+     or "paywall"; flat fill reads as "this was never sent to you". */
+  .withheld-fill {
+    background-color: var(--color-withheld);
+  }
+
+  .rule {
+    border-color: var(--color-withheld);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   One orchestrated moment: the hero blotter. Twelve rows land over ~1.4s, the
+   withheld ones as blocks; the row that is yours resolves last into legibility.
+   Everything is CSS, so the reduced-motion rule below lands every row on its
+   end state on the first paint.
+   --------------------------------------------------------------------------- */
+
+@keyframes row-land {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes resolve-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes resolve-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes resolve-bg {
+  from {
+    background-color: transparent;
+    color: var(--color-paper);
+  }
+  to {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+.blotter-row {
+  animation: row-land 220ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 105ms);
+}
+
+.resolve-bg {
+  animation:
+    row-land 220ms ease-out both calc(var(--i, 0) * 105ms),
+    resolve-bg 220ms ease-out both 1400ms;
+}
+
+.resolve-text {
+  animation: resolve-in 200ms ease-out both 1400ms;
+}
+
+.resolve-block {
+  animation: resolve-out 200ms ease-out both 1400ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
